@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculus in Animal Husbandry: KK Cattle Growth Rate</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans min-h-screen">
+
+    <div class="max-w-5xl mx-auto p-6">
+        <header class="mb-8 text-center bg-emerald-700 text-white p-6 rounded-xl shadow-md">
+            <h1 class="text-3xl font-bold mb-2">Application of Derivatives in Animal Husbandry</h1>
+            <p class="text-emerald-100">Optimizing Kedah-Kelantan (KK) Cattle Weight Gain using $f'(x)$</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-1 bg-white p-6 rounded-xl shadow border border-gray-200 flex flex-col justify-between">
+                <div>
+                    <h2 class="text-xl font-semibold text-emerald-800 mb-3 border-b pb-2">The Bioscience Scenario</h2>
+                    <p class="text-sm text-gray-600 mb-4 leading-relaxed">
+                        In Malaysian beef production, managing the growth of native <strong>Kedah-Kelantan (KK) cattle</strong> is vital. 
+                        Using a logistic growth model, we track a steer's weight $f(x)$ in kilograms over months $x$. 
+                        The first derivative $f'(x)$ represents the <strong>Average Daily Gain (ADG)</strong>. Identifying peak ADG helps farmers pinpoint when the animal converts feed to muscle most efficiently before growth plateaus.
+                    </p>
+
+                    <h2 class="text-xl font-semibold text-emerald-800 mb-3 border-b pb-2">Mathematical Models</h2>
+                    <div class="bg-gray-50 p-3 rounded mb-4 text-sm">
+                        <p class="font-semibold text-gray-700 mb-1">Growth Function $f(x)$:</p>
+                        $$f(x) = \frac{320}{1 + 7e^{-0.18x}}$$
+                        <p class="text-xs text-gray-500 mt-1">*Where 320kg is mature weight, 7 is a growth constant, and 0.18 is the growth rate coefficient.</p>
+                    </div>
+
+                    <div class="bg-gray-50 p-3 rounded text-sm">
+                        <p class="font-semibold text-gray-700 mb-1">Derivative $f'(x)$ (Growth Rate):</p>
+                        $$f'(x) = \frac{403.2 \cdot e^{-0.18x}}{(1 + 7e^{-0.18x})^2}$$
+                        <p class="text-xs text-gray-500 mt-1">*Calculated using the Chain and Quotient rules. Yields monthly weight gain rate.</p>
+                    </div>
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-gray-100 text-xs text-gray-500">
+                    <span class="font-semibold block mb-1">Data Reference Principles:</span>
+                    Based on standard growth parameters for Malaysian KK Cattle published in MARDI research bulletins and Department of Veterinary Services (DVS) Malaysia growth charts.
+                </div>
+            </div>
+
+            <div class="lg:col-span-2 bg-white p-6 rounded-xl shadow border border-gray-200 flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-semibold text-gray-800">Interactive Growth Curve (0 - 24 Months)</h2>
+                        <span class="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full font-medium">Click Graph to Analyze</span>
+                    </div>
+                    
+                    <div class="relative h-80 w-full mb-4">
+                        <canvas id="growthChart"></canvas>
+                    </div>
+                </div>
+
+                <div id="analysisOutput" class="bg-emerald-50 border border-emerald-200 p-4 rounded-xl transition-all duration-300">
+                    <h3 class="font-bold text-emerald-900 mb-1 flex items-center">
+                        <span class="mr-2">📊</span> Calculus Live Analysis Panel
+                    </h3>
+                    <p id="instructionText" class="text-sm text-emerald-700">
+                        Click anywhere on the line graph above to apply a derivative calculation to that specific month of the animal's lifecycle.
+                    </p>
+                    <div id="resultData" class="hidden text-sm">
+                        <div class="grid grid-cols-2 gap-2 my-2 bg-white p-3 rounded shadow-sm font-mono text-xs">
+                            <div>Age ($x$): <span id="outMonth" class="font-bold text-emerald-700"></span> months</div>
+                            <div>Weight ($f(x)$): <span id="outWeight" class="font-bold text-emerald-700"></span> kg</div>
+                            <div class="col-span-2 border-t pt-1 mt-1">Growth Rate ($f'(x)$): <span id="outRate" class="font-bold text-red-600"></span> kg/month</div>
+                        </div>
+                        <p id="laymanExplanation" class="text-gray-700 italic mt-2 bg-white p-2 rounded border-l-4 border-emerald-500 text-xs leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Generate realistic KK Cattle data points using the logistic formulas
+        const labels = [];
+        const weightData = [];
+        const rateData = [];
+
+        for (let x = 0; x <= 24; x++) {
+            labels.push(x);
+            
+            // f(x) Logistic curve
+            const fx = 320 / (1 + 7 * Math.exp(-0.18 * x));
+            weightData.push(parseFloat(fx.toFixed(2)));
+
+            // f'(x) Derivative curve
+            const fPrimeX = (403.2 * Math.exp(-0.18 * x)) / Math.pow((1 + 7 * Math.exp(-0.18 * x)), 2);
+            rateData.push(parseFloat(fPrimeX.toFixed(2)));
+        }
+
+        // Initialize Chart.js
+        const ctx = document.getElementById('growthChart').getContext('2d');
+        const growthChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Cattle Weight f(x) (kg)',
+                        data: weightData,
+                        borderColor: '#047857', // emerald-700
+                        backgroundColor: 'rgba(4, 120, 87, 0.1)',
+                        yAxisID: 'y',
+                        tension: 0.3,
+                        fill: true,
+                        pointRadius: 4,
+                        pointHoverRadius: 7
+                    },
+                    {
+                        label: 'Growth Rate f\'(x) (kg/month)',
+                        data: rateData,
+                        borderColor: '#dc2626', // red-600
+                        borderDash: [5, 5],
+                        yAxisID: 'y1',
+                        tension: 0.3,
+                        pointRadius: 0 // Keep smooth, focus clicks on the weight line
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: {
+                    duration: 2000,
+                    easing: 'easeOutQuart'
+                },
+                scales: {
+                    x: {
+                        title: { display: true, text: 'Age of Cattle (Months)', font: { weight: 'bold' } }
+                    },
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: { display: true, text: 'Weight (kg)', font: { weight: 'bold' } },
+                        min: 0,
+                        max: 350
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: { display: true, text: 'Rate of Gain (kg/month)', font: { weight: 'bold' } },
+                        grid: { drawOnChartArea: false },
+                        min: 0,
+                        max: 20
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false
+                    }
+                },
+                // Handle click events on data elements
+                onClick: (e) => {
+                    const points = growthChart.getElementsAtEventForMode(e, 'nearest', { intersect: false }, true);
+                    if (points.length > 0) {
+                        const index = points[0].index;
+                        const month = labels[index];
+                        const weight = weightData[index];
+                        const rate = rateData[index];
+                        
+                        // Daily gain calculation (approx. 30 days a month)
+                        const dailyGain = (rate / 30 * 1000).toFixed(0); 
+
+                        // Update UI
+                        document.getElementById('instructionText').classList.add('hidden');
+                        document.getElementById('resultData').classList.remove('hidden');
+                        
+                        document.getElementById('outMonth').innerText = month;
+                        document.getElementById('outWeight').innerText = weight;
+                        document.getElementById('outRate').innerText = rate;
+
+                        // Layman Explanations based on lifecycle biology
+                        let explanation = "";
+                        if (month <= 6) {
+                            explanation = `At ${month} months, the calf is in its early growth acceleration phase. The derivative shows a growth velocity of ${rate} kg/month (approx. ${dailyGain}g/day). It is highly responsive to creep feeding right now.`;
+                        } else if (month > 6 && month <= 12) {
+                            explanation = `At ${month} months, the animal is approaching or at its peak structural growth rate (Inflection point is around 10-11 months). The derivative reveals maximum efficiency; the steer is converting forage into muscle mass at its fastest lifecycle pace. Optimal time for intensive backgrounding!`;
+                        } else if (month > 12 && month <= 18) {
+                            explanation = `At ${month} months, the derivative value is beginning to drop (${rate} kg/month). While the cattle is still gaining weight, the *rate* of gain is slowing down because energy is shifting from muscle development to fat deposition.`;
+                        } else {
+                            explanation = `At ${month} months, the growth curve is flattening significantly as the derivative drops toward zero. The cattle is reaching its mature structural weight of ${weight} kg. Keeping the animal past this phase reduces feed profit margins sharply, making it ideal for market slaughter.`;
+                        }
+                        
+                        document.getElementById('laymanExplanation').innerHTML = `<strong>Husbandry Insight:</strong> ${explanation}`;
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
